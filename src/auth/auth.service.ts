@@ -60,7 +60,7 @@ export class AuthService {
       throw new BadRequestException('Request body is required');
     }
 
-    const { name, email, password, organizationId } = dto;
+    const { name, email, password, organizationName, invitationToken } = dto;
 
     if (!name || typeof name !== 'string' || !name.trim()) {
       throw new BadRequestException('Name is required');
@@ -82,24 +82,6 @@ export class AuthService {
       );
     }
 
-    if (!organizationId || typeof organizationId !== 'string') {
-      throw new BadRequestException('Organization ID is required');
-    }
-
-    if (!Types.ObjectId.isValid(organizationId)) {
-      throw new BadRequestException('Invalid organization ID format');
-    }
-
-    // Verify organization exists using existing Organization model
-    const organization = await this.organizationModel
-      .findById(organizationId)
-      .exec();
-    if (!organization) {
-      throw new BadRequestException(
-        `Organization with ID "${organizationId}" does not exist`,
-      );
-    }
-
     // Check if email already exists
     const existingUser = await this.userModel
       .findOne({ email: normalizedEmail })
@@ -112,14 +94,58 @@ export class AuthService {
     const saltRounds = 10;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-    // Create user with default role 'member' (never allow client to register as admin)
+    let organizationId: Types.ObjectId;
+    let role: 'admin' | 'member' = 'admin';
+    let invitationToAccept: any;
+    if (invitationToken) {
+      const crypto = await import('node:crypto');
+      const tokenHash = crypto
+        .createHash('sha256')
+        .update(invitationToken)
+        .digest('hex');
+      const Invitation = this.userModel.db.model('Invitation');
+      const invitation = await Invitation.findOne({
+        tokenHash,
+        email: normalizedEmail,
+        acceptedAt: null,
+        expiresAt: { $gt: new Date() },
+      }).exec();
+      if (!invitation) throw new BadRequestException('Invitation is invalid or expired');
+      organizationId = invitation.organizationId as Types.ObjectId;
+      role = 'member';
+      invitationToAccept = invitation;
+    } else {
+      if (!organizationName?.trim()) throw new BadRequestException('Organization name is required');
+      const userId = new Types.ObjectId();
+      const organization = await this.organizationModel.create({
+        _id: new Types.ObjectId(),
+        name: organizationName.trim(),
+        createdByUserId: userId,
+      });
+      organizationId = organization._id;
+      const createdUser = await this.userModel.create({
+        _id: userId,
+        name: name.trim(), email: normalizedEmail,
+        password: await bcrypt.hash(password, 10), role: 'admin', organizationId,
+      });
+      return {
+        _id: createdUser._id, name: createdUser.name, email: createdUser.email,
+        role: createdUser.role, organizationId: createdUser.organizationId,
+        createdAt: createdUser.createdAt, updatedAt: createdUser.updatedAt,
+      };
+    }
+
     const createdUser = await this.userModel.create({
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
-      role: 'member',
-      organizationId: new Types.ObjectId(organizationId),
+      role,
+      organizationId,
     });
+    if (invitationToAccept) {
+      invitationToAccept.acceptedAt = new Date();
+      await invitationToAccept.save();
+    }
 
     return {
       _id: createdUser._id,

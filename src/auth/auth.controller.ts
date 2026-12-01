@@ -3,15 +3,19 @@ import {
   Controller,
   HttpCode,
   HttpStatus,
+  Get,
   Inject,
   Post,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { jwtConfig } from '../config/jwt.config';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { CurrentUser } from './decorators/current-user.decorator';
 import type { JwtConfig } from '../config/jwt.config';
 import {
   getAuthCookieOptions,
@@ -27,14 +31,35 @@ export class AuthController {
     private readonly config: JwtConfig,
   ) {}
 
+  @Get(['me', 'auth/me'])
+  @UseGuards(JwtAuthGuard)
+  me(@CurrentUser() user: unknown) {
+    return { user };
+  }
+
   /**
    * Register a new user
    */
   @Post(['register', 'auth/register'])
-  async register(@Body() registerDto: RegisterDto) {
+  async register(
+    @Body() registerDto: RegisterDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = await this.authService.register(registerDto);
+    const { accessToken, refreshToken } = await this.authService.login({
+      email: registerDto.email,
+      password: registerDto.password,
+    });
+    const accessMaxAge = parseDurationToMs(this.config.accessExpiresIn);
+    const refreshMaxAge = parseDurationToMs(this.config.refreshExpiresIn);
+    res.cookie('access_token', accessToken, getAuthCookieOptions(accessMaxAge));
+    res.cookie(
+      'refresh_token',
+      refreshToken,
+      getAuthCookieOptions(refreshMaxAge),
+    );
     return {
-      message: 'User registered successfully',
+      message: 'User registered and logged in successfully',
       user,
     };
   }

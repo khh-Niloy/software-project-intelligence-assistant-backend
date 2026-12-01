@@ -7,13 +7,16 @@ import {
   Post,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { TraceService } from './trace.service';
 import { ExtractRequirementsDto } from './dto/extract-requirements.dto';
 import { ApproveTraceDto } from './dto/approve-trace.dto';
 
 @Controller('trace')
+@UseGuards(JwtAuthGuard)
 export class TraceController {
   constructor(private readonly traceService: TraceService) {}
 

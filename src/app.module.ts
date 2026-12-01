@@ -13,6 +13,7 @@ import { AuthModule } from './auth/auth.module';
 import databaseConfig from './config/database.config';
 import supabaseConfig from './config/supabase.config';
 import jwtConfig from './config/jwt.config';
+import { OrganizationModule } from './organization/organization.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import jwtConfig from './config/jwt.config';
     RetrievalModule,
     TraceModule,
     AuthModule,
+    OrganizationModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -5,13 +5,16 @@ import {
   Post,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { IngestionService } from './ingestion.service';
 import { multerOptions } from '../document/config/multer.config';
 import { IngestRepoDto } from '../github/dto/ingest-repo.dto';
 
 @Controller('ingest')
+@UseGuards(JwtAuthGuard)
 export class IngestionController {
   constructor(private readonly ingestionService: IngestionService) {}
 

@@ -7,10 +7,12 @@ import {
   Res,
   Logger,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { GithubService } from './github.service';
 import { ParseCodeDto } from './dto/parse-code.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('github')
 export class GithubController {
@@ -83,6 +85,7 @@ export class GithubController {
    * GET /github/status
    */
   @Get('status')
+  @UseGuards(JwtAuthGuard)
   async getStatus() {
     return this.githubService.getStatus();
   }
@@ -92,6 +95,7 @@ export class GithubController {
    * POST /github/disconnect
    */
   @Post('disconnect')
+  @UseGuards(JwtAuthGuard)
   async disconnect() {
     return this.githubService.disconnect();
   }
@@ -101,6 +105,7 @@ export class GithubController {
    * GET /github/repos
    */
   @Get('repos')
+  @UseGuards(JwtAuthGuard)
   async getRepos(
     @Query('visibility') visibility?: 'all' | 'public' | 'private',
     @Query('per_page') perPage?: string,
@@ -118,6 +123,7 @@ export class GithubController {
    * GET /github/tree
    */
   @Get('tree')
+  @UseGuards(JwtAuthGuard)
   async getTree(
     @Query('owner') owner: string,
     @Query('repo') repo: string,
@@ -145,6 +151,7 @@ export class GithubController {
    * GET /github/content
    */
   @Get('content')
+  @UseGuards(JwtAuthGuard)
   async getContent(
     @Query('owner') owner: string,
     @Query('repo') repo: string,
@@ -169,6 +176,7 @@ export class GithubController {
    * POST /github/parse
    */
   @Post('parse')
+  @UseGuards(JwtAuthGuard)
   async parseCode(@Body() dto: ParseCodeDto) {
     return this.githubService.parseCode(dto);
   }
@@ -178,6 +186,7 @@ export class GithubController {
    * GET /github/chunks?repoName=...
    */
   @Get('chunks')
+  @UseGuards(JwtAuthGuard)
   async getChunks(@Query('repoName') repoName?: string) {
     return this.githubService.getIngestedChunks(repoName);
   }

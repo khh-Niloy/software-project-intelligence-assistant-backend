@@ -14,12 +14,14 @@ import {
   OrganizationSchema,
 } from './schemas/organization.schema';
 import { jwtConfig, JwtConfig } from '../config/jwt.config';
+import { Invitation, InvitationSchema } from '../organization/schemas/invitation.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
       { name: Organization.name, schema: OrganizationSchema },
+      { name: Invitation.name, schema: InvitationSchema },
     ]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
